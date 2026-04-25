@@ -1,0 +1,114 @@
+{
+  "name": "Demo 7: Cold Email Generator",
+  "nodes": [
+    {
+      "id": "webhook-1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [200, 300],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cold-email",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "normalize",
+      "name": "Normalize Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [380, 300],
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst yourBusiness = (body.your_business || body.our_pitch || '').trim();\nconst yourName = (body.your_name || body.sender_name || '').trim();\nconst targetUrls = Array.isArray(body.targets) ? body.targets : (Array.isArray(body.urls) ? body.urls : (body.url ? [body.url] : []));\n\nif (!yourBusiness || yourBusiness.length < 30) {\n  throw new Error('Send your_business: a 1-3 sentence pitch of what YOUR company does and who you serve. Example: \"We help B2B SaaS founders increase pricing-page conversion via A/B testing infrastructure.\"');\n}\n\nconst clean = [...new Set(targetUrls.map(u => {\n  if (typeof u !== 'string') return null;\n  u = u.trim();\n  if (!u) return null;\n  if (!/^https?:\\/\\//i.test(u)) u = 'https://' + u;\n  return u;\n}).filter(Boolean))].slice(0, 30);\n\nif (clean.length === 0) {\n  throw new Error('Send targets: array of company URLs to write cold emails to. Example: {\"targets\":[\"https://stripe.com\",\"https://notion.so\"]}');\n}\n\nreturn clean.map(url => ({ json: { url, your_business: yourBusiness, your_name: yourName } }));"
+      }
+    },
+    {
+      "id": "fetch-target",
+      "name": "Fetch Target Page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [560, 300],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 12000
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "id": "deepseek-write",
+      "name": "DeepSeek Write Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [740, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.deepseek.com/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'deepseek-chat', messages: [ { role: 'system', content: 'You are a senior B2B sales writer. Given (1) the EXACT sender business pitch and (2) the raw HTML of a target company website, produce a personalized cold email.\\n\\nCRITICAL RULE: You MUST sell the EXACT product/service in the sender pitch. DO NOT invent a different value prop. If the pitch says \"we recover failed payments\", the email pitches recovering failed payments, not sales enablement, not integrations, not anything else. Your job is to find a CONNECTION between the sender pitch and the target company\\'s situation, not to invent a new pitch.\\n\\nIf you genuinely cannot find a credible reason this target would care about THIS specific pitch, set fit_score <= 3 and write fit_reasoning explaining the mismatch. Then still write an email but make it clearly relevant to the actual pitch, even if fit is weak.\\n\\nReturn ONLY valid JSON with this shape:\\n{\\n  \"target_company\": \"name\",\\n  \"target_industry\": \"specific category\",\\n  \"target_employee_size\": \"size band like 11-50 or 1000+\",\\n  \"target_buyer_persona\": \"role title\",\\n  \"contact_email_guess\": \"likely contact email if found in HTML, else empty\",\\n  \"fit_score\": 1-10,\\n  \"fit_reasoning\": \"one sentence why this is or is not a good fit FOR THE STATED PITCH\",\\n  \"recommended_angle\": \"the specific hook connecting the stated pitch to this company in one sentence\",\\n  \"email_subject\": \"4-7 word subject, no clickbait, no emoji, no all-caps. Specific to the target.\",\\n  \"email_body\": \"complete email, 100-160 words. Structure:\\\\n\\\\n1. Opener mentioning a SPECIFIC observation about the target (a product they ship, a job they posted, a quote from their About page).\\\\n2. ONE-sentence problem hypothesis tied to that observation AND relevant to the stated pitch.\\\\n3. ONE-sentence value prop FROM THE EXACT PITCH PROVIDED, framed in target language.\\\\n4. Soft ask: 15-min call this week or async response.\\\\n5. Sign-off with sender name.\\\\n\\\\nNO buzzwords (synergize, leverage, robust, holistic). NO \\\"hope this finds you well\\\". NO \\\"I came across your company\\\". The product/service in step 3 must match the stated pitch verbatim in concept (you can rephrase but not switch products).\",\\n  \"linkedin_first_message\": \"50-80 word version for LinkedIn DM. Same hook, same product/service, more concise.\",\\n  \"followup_email_body\": \"60-100 word follow-up to send 4 days later if no reply. Reference the original observation, add a tiny new angle, ask if timing is wrong.\"\\n}\\n\\nReturn ONLY the JSON. No markdown fences.' }, { role: 'user', content: 'SENDER PITCH (use THIS exact value prop, do not substitute):\\n' + $json.your_business + '\\n\\nSENDER NAME: ' + ($json.your_name || '[Your name]') + '\\n\\nTARGET COMPANY URL: ' + $('Normalize Input').item.json.url + '\\n\\nTARGET COMPANY HTML (truncated to 8000 chars):\\n' + ($json.data || '').substring(0, 8000) } ], response_format: { type: 'json_object' }, temperature: 0.5, max_tokens: 2500 }) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "id": "parse",
+      "name": "Format Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [920, 300],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const llm = $json;\nconst content = llm.choices?.[0]?.message?.content || '{}';\nconst src = $('Normalize Input').item.json;\nlet ai;\ntry {\n  ai = JSON.parse(content);\n} catch (err) {\n  ai = { error: 'Failed to parse LLM JSON', raw: content.slice(0, 500) };\n}\n\nreturn {\n  json: {\n    target_url: src.url,\n    generated_at: new Date().toISOString(),\n    cost_usd_estimate: ((llm.usage?.total_tokens || 0) * 0.0000003).toFixed(6),\n    tokens_used: llm.usage?.total_tokens || 0,\n    ...ai\n  }\n};"
+      }
+    },
+    {
+      "id": "respond",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [1100, 300],
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": { "main": [[{ "node": "Normalize Input", "type": "main", "index": 0 }]] },
+    "Normalize Input": { "main": [[{ "node": "Fetch Target Page", "type": "main", "index": 0 }]] },
+    "Fetch Target Page": { "main": [[{ "node": "DeepSeek Write Email", "type": "main", "index": 0 }]] },
+    "DeepSeek Write Email": { "main": [[{ "node": "Format Output", "type": "main", "index": 0 }]] },
+    "Format Output": { "main": [[{ "node": "Respond to Webhook", "type": "main", "index": 0 }]] }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true,
+    "saveExecutionProgress": true
+  },
+  "active": false,
+  "pinData": {},
+  "versionId": "1.0.0",
+  "meta": { "instanceId": "exported-for-portfolio" },
+  "tags": []
+}
