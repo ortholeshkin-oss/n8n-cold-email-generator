@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cold Email Generator — Tester</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; max-width: 1200px; margin: 24px auto; padding: 0 20px; background: #0f172a; color: #e2e8f0; line-height: 1.55; }
+  h1 { font-weight: 600; font-size: 1.5em; margin-bottom: 4px; }
+  p.sub { color: #94a3b8; margin-top: 0; font-size: 13px; }
+  .card { background: #1e293b; border-radius: 12px; padding: 16px; margin: 14px 0; border: 1px solid #334155; }
+  textarea, input { width: 100%; padding: 11px 14px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; font-size: 13px; font-family: inherit; }
+  textarea { font-family: "Cascadia Code", "Fira Code", monospace; resize: vertical; }
+  textarea:focus, input:focus { outline: 2px solid #6366f1; border-color: transparent; }
+  .form-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-top: 12px; }
+  @media (max-width: 800px) { .form-grid { grid-template-columns: 1fr; } }
+  .form-grid label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+  button { padding: 10px 18px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; transition: background 120ms; }
+  button.primary { background: #6366f1; color: white; }
+  button.primary:hover:not(:disabled) { background: #4f46e5; }
+  button.secondary { background: #334155; color: #e2e8f0; }
+  button:disabled { opacity: 0.6; cursor: not-allowed; }
+  .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .stats { display: flex; gap: 14px; padding: 10px 14px; background: #0f172a; border-radius: 8px; border: 1px solid #334155; font-size: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .stat-value { color: #fcd34d; font-weight: 600; }
+  .email-card { background: #1e293b; border-radius: 12px; padding: 18px; margin-bottom: 14px; border: 1px solid #334155; }
+  .email-head { display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px; }
+  .target-info { font-size: 13px; }
+  .target-info .name { font-size: 16px; font-weight: 600; color: #e2e8f0; }
+  .target-info .meta { color: #94a3b8; font-size: 12px; margin-top: 2px; }
+  .fit-pill { display: inline-block; padding: 4px 12px; border-radius: 12px; font-weight: 700; font-size: 13px; }
+  .fit-9, .fit-10 { background: #166534; color: #bbf7d0; }
+  .fit-7, .fit-8 { background: #713f12; color: #fef3c7; }
+  .fit-5, .fit-6 { background: #7c2d12; color: #fed7aa; }
+  .fit-1, .fit-2, .fit-3, .fit-4 { background: #7f1d1d; color: #fecaca; }
+  .reasoning { font-size: 12px; color: #94a3b8; margin: 8px 0 14px 0; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .tab { padding: 5px 11px; background: #0f172a; border: 1px solid #334155; border-radius: 6px; color: #94a3b8; cursor: pointer; font-size: 12px; }
+  .tab.active { background: #6366f1; color: white; border-color: #6366f1; }
+  .tab-content { display: none; background: #0f172a; padding: 12px 14px; border-radius: 8px; border: 1px solid #334155; }
+  .tab-content.active { display: block; }
+  .tab-content pre { white-space: pre-wrap; word-break: break-word; font-family: inherit; margin: 0; font-size: 13px; }
+  .subject-line { font-weight: 600; color: #fcd34d; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px dashed #475569; }
+  .copy-btn { background: none; border: 1px solid #475569; color: #94a3b8; font-size: 11px; padding: 3px 8px; border-radius: 4px; cursor: pointer; float: right; }
+  .copy-btn:hover { color: #e2e8f0; border-color: #818cf8; }
+  .progress { height: 5px; background: #334155; border-radius: 3px; overflow: hidden; margin-top: 8px; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, #6366f1, #818cf8); transition: width 250ms; }
+  .err { color: #fca5a5; padding: 16px; }
+  .examples { margin-top: 8px; font-size: 12px; color: #94a3b8; }
+  .examples a { color: #818cf8; cursor: pointer; margin-right: 12px; }
+  .examples a:hover { color: #a5b4fc; }
+</style>
+</head>
+<body>
+  <h1>Cold Email Generator — Tester</h1>
+  <p class="sub">Paste your business pitch (the more specific, the better) and a list of target company URLs. Get back personalised cold emails with subject, body, LinkedIn DM, and follow-up. ~$0.0011 per email.</p>
+
+  <div class="card">
+    <label style="display:block; font-size:12px; color:#94a3b8; margin-bottom:4px;">Your business pitch (1-3 sentences, be specific with numbers and ICP)</label>
+    <textarea id="pitch" rows="4" placeholder="e.g. We help B2B SaaS companies recover 30%+ of failed payments via smart dunning workflows. Customers like Notion recover $14k/month."></textarea>
+    <div class="form-grid">
+      <div>
+        <label>Target URLs (one per line, max 30)</label>
+        <textarea id="urls" rows="6" placeholder="https://stripe.com&#10;https://notion.so&#10;..."></textarea>
+      </div>
+      <div>
+        <label>Your name</label>
+        <input id="name" placeholder="Alex Kinishenko" />
+      </div>
+    </div>
+    <div class="row">
+      <button class="primary" id="go">Generate emails →</button>
+      <button class="secondary" id="load-sample">Load sample (dunning pitch)</button>
+      <button class="secondary" id="export-csv" disabled>Export CSV</button>
+      <button class="secondary" id="clear">Clear</button>
+    </div>
+    <div class="examples">
+      Quick fill targets:
+      <a data-list="https://stripe.com&#10;https://chargebee.com&#10;https://recurly.com">Billing competitors</a>
+      <a data-list="https://notion.so&#10;https://airtable.com&#10;https://supabase.com&#10;https://linear.app">SaaS leaders</a>
+    </div>
+  </div>
+
+  <div id="status"></div>
+  <div id="results"></div>
+
+<script>
+const ENDPOINT = 'http://localhost:5678/webhook/cold-email';
+const $ = (s) => document.querySelector(s);
+let lastResults = [];
+
+$('#load-sample').addEventListener('click', () => {
+  $('#pitch').value = 'We help B2B SaaS companies recover 30%+ of failed payments via smart dunning workflows. Customers like Notion and Loom recover an average of $14k/month previously lost to involuntary churn. Setup takes 30 minutes.';
+  $('#urls').value = 'https://supabase.com\nhttps://airtable.com';
+  $('#name').value = 'Alex Kinishenko';
+});
+
+document.querySelectorAll('.examples a').forEach(a => a.addEventListener('click', () => { $('#urls').value = a.dataset.list.replace(/&#10;/g, '\n'); }));
+
+$('#clear').addEventListener('click', () => {
+  $('#pitch').value = ''; $('#urls').value = ''; $('#name').value = '';
+  $('#status').innerHTML = ''; $('#results').innerHTML = ''; $('#export-csv').disabled = true;
+});
+
+$('#go').addEventListener('click', async () => {
+  const pitch = $('#pitch').value.trim();
+  const urlsRaw = $('#urls').value.trim();
+  if (pitch.length < 30) { alert('Pitch needs at least 30 characters. Be specific!'); return; }
+  if (!urlsRaw) { alert('At least 1 target URL required.'); return; }
+  const targets = urlsRaw.split(/\n+/).map(u => u.trim()).filter(Boolean);
+  const payload = { your_business: pitch, your_name: $('#name').value.trim() || undefined, targets };
+  const btn = $('#go'); btn.disabled = true; btn.textContent = `Writing… ~${targets.length * 5}s`;
+  $('#status').innerHTML = `<div class="card">Researching ${targets.length} ${targets.length === 1 ? 'target' : 'targets'} and writing emails…<div class="progress"><div class="progress-bar" id="bar" style="width:0%"></div></div></div>`;
+  let p = 0; const intv = setInterval(() => { p = Math.min(p + 4, 92); const b = document.getElementById('bar'); if (b) b.style.width = p + '%'; }, 700);
+  try {
+    const t0 = Date.now();
+    const r = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const dt = ((Date.now() - t0) / 1000).toFixed(1);
+    const data = await r.json();
+    lastResults = Array.isArray(data) ? data : [data];
+    clearInterval(intv); document.getElementById('bar').style.width = '100%';
+    render(lastResults, dt); $('#export-csv').disabled = false;
+  } catch (err) {
+    clearInterval(intv);
+    $('#status').innerHTML = '<div class="card err">Error: ' + (err.message || err) + '</div>';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Generate emails →';
+  }
+});
+
+function render(items, dt) {
+  const total = items.reduce((s,d) => s + parseFloat(d.cost_usd_estimate || 0), 0);
+  const tokens = items.reduce((s,d) => s + (d.tokens_used || 0), 0);
+  const goodFit = items.filter(d => (d.fit_score || 0) >= 7).length;
+
+  $('#status').innerHTML = `
+    <div class="stats">
+      <span>⚡ <span class="stat-value">${dt}s</span></span>
+      <span>📧 <span class="stat-value">${items.length}</span> emails</span>
+      <span>🎯 <span class="stat-value">${goodFit}</span> high-fit (≥7)</span>
+      <span>🪙 <span class="stat-value">${tokens.toLocaleString()}</span> tokens</span>
+      <span>💰 <span class="stat-value">$${total.toFixed(5)}</span></span>
+    </div>`;
+
+  // Sort by fit_score descending
+  const sorted = [...items].sort((a, b) => (b.fit_score || 0) - (a.fit_score || 0));
+
+  $('#results').innerHTML = sorted.map((d, i) => {
+    const fit = d.fit_score || 0;
+    return `
+      <div class="email-card">
+        <div class="email-head">
+          <div class="target-info">
+            <div class="name">${esc(d.target_company || d.target_url || '')}</div>
+            <div class="meta">${esc(d.target_industry || '')} · ${esc(d.target_employee_size || '')} · ${esc(d.target_buyer_persona || '')}</div>
+            ${d.contact_email_guess ? `<div class="meta">📧 ${esc(d.contact_email_guess)}</div>` : ''}
+          </div>
+          <span class="fit-pill fit-${fit}">${fit}/10</span>
+        </div>
+        ${d.fit_reasoning ? `<div class="reasoning">"${esc(d.fit_reasoning)}"</div>` : ''}
+        ${d.recommended_angle ? `<div class="reasoning"><strong style="color:#fcd34d;">Angle:</strong> ${esc(d.recommended_angle)}</div>` : ''}
+        <div class="tabs">
+          <div class="tab active" data-card="${i}" data-tab="email">📧 Email</div>
+          <div class="tab" data-card="${i}" data-tab="linkedin">💼 LinkedIn DM</div>
+          <div class="tab" data-card="${i}" data-tab="followup">🔁 Follow-up</div>
+        </div>
+        <div class="tab-content active" data-card="${i}" data-tab="email">
+          <button class="copy-btn" data-copy="Subject: ${esc(d.email_subject || '').replace(/"/g, '&quot;')}\n\n${esc(d.email_body || '').replace(/"/g, '&quot;')}">Copy</button>
+          <div class="subject-line">Subject: ${esc(d.email_subject || '')}</div>
+          <pre>${esc(d.email_body || '')}</pre>
+        </div>
+        <div class="tab-content" data-card="${i}" data-tab="linkedin">
+          <button class="copy-btn" data-copy="${esc(d.linkedin_first_message || '').replace(/"/g, '&quot;')}">Copy</button>
+          <pre>${esc(d.linkedin_first_message || '')}</pre>
+        </div>
+        <div class="tab-content" data-card="${i}" data-tab="followup">
+          <button class="copy-btn" data-copy="${esc(d.followup_email_body || '').replace(/"/g, '&quot;')}">Copy</button>
+          <pre>${esc(d.followup_email_body || '')}</pre>
+        </div>
+        <div style="font-size:11px; color:#94a3b8; margin-top:10px; padding-top:10px; border-top:1px solid #334155;">${d.tokens_used} tokens · $${d.cost_usd_estimate}</div>
+      </div>`;
+  }).join('');
+
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+    const card = t.dataset.card;
+    document.querySelectorAll(`.tab[data-card="${card}"]`).forEach(x => x.classList.remove('active'));
+    document.querySelectorAll(`.tab-content[data-card="${card}"]`).forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.querySelector(`.tab-content[data-card="${card}"][data-tab="${t.dataset.tab}"]`).classList.add('active');
+  }));
+
+  document.querySelectorAll('.copy-btn').forEach(b => b.addEventListener('click', () => {
+    navigator.clipboard.writeText(b.dataset.copy);
+    const o = b.textContent; b.textContent = '✓'; setTimeout(() => b.textContent = o, 800);
+  }));
+}
+
+$('#export-csv').addEventListener('click', () => {
+  if (!lastResults.length) return;
+  const cols = ['target_url','target_company','target_industry','target_employee_size','target_buyer_persona','contact_email_guess','fit_score','recommended_angle','email_subject','email_body','linkedin_first_message','followup_email_body'];
+  const csvEsc = s => { s = String(s == null ? '' : s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const rows = [cols.join(',')].concat(lastResults.map(r => cols.map(c => csvEsc(r[c])).join(',')));
+  const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'cold_emails_' + new Date().toISOString().slice(0,16).replace(/[:T]/g,'-') + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+});
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+$('#load-sample').click();
+</script>
+</body>
+</html>
